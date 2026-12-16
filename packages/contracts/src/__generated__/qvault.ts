@@ -2,8 +2,8 @@
 import type { BinaryField, FieldValue, NamedStruct } from '@qubic.org/registry'
 import { buildPayload, decodePayload } from '@qubic.org/registry'
 import type { QubicRpcError } from '@qubic.org/rpc'
-import type { Result } from '@qubic.org/types'
 import { type ContractCall, type ContractCallOptions, type SmartContractCaller, callContractFunction } from '../call-contract.js'
+import type { Result } from '@qubic.org/types'
 
 export const QVAULT_CONTRACT_INDEX = 10
 
@@ -2860,6 +2860,87 @@ export async function qVAULTGetStakeEpochFlag(
   })
 }
 
+export const QVAULT_GET_STAKER_VOTING_ACTIVITY_INPUT_TYPE = 23
+export const QVAULT_GET_STAKER_VOTING_ACTIVITY_INPUT_SIZE = 32
+
+export interface QVAULTGetStakerVotingActivityInput {
+  address: string
+}
+
+const QVAULT_GET_STAKER_VOTING_ACTIVITY_INPUT_FIELDS: BinaryField[] = [
+  {
+    name: 'address',
+    type: 'id',
+    offset: 0,
+    byteLength: 32,
+  },
+]
+
+export function buildQVAULTGetStakerVotingActivityInput(
+  input: QVAULTGetStakerVotingActivityInput,
+  identityToPublicKey: (identity: string) => Uint8Array,
+): Uint8Array {
+  return buildPayload(QVAULT_GET_STAKER_VOTING_ACTIVITY_INPUT_FIELDS, STRUCTS, input as unknown as Record<string, FieldValue | Uint8Array>, identityToPublicKey)
+}
+
+export interface QVAULTGetStakerVotingActivityOutput {
+  returnCode: number
+  missedVotingEpochs: number
+  maxMissedVotingEpochs: number
+  isNewStaker: number
+}
+
+const QVAULT_GET_STAKER_VOTING_ACTIVITY_OUTPUT_FIELDS: BinaryField[] = [
+  {
+    name: 'returnCode',
+    type: 'sint32',
+    offset: 0,
+    byteLength: 4,
+  },
+  {
+    name: 'missedVotingEpochs',
+    type: 'uint32',
+    offset: 4,
+    byteLength: 4,
+  },
+  {
+    name: 'maxMissedVotingEpochs',
+    type: 'uint32',
+    offset: 8,
+    byteLength: 4,
+  },
+  {
+    name: 'isNewStaker',
+    type: 'uint8',
+    offset: 12,
+    byteLength: 1,
+  },
+]
+
+export function decodeQVAULTGetStakerVotingActivityOutput(
+  data: Uint8Array,
+): QVAULTGetStakerVotingActivityOutput {
+  return decodePayload(data, QVAULT_GET_STAKER_VOTING_ACTIVITY_OUTPUT_FIELDS, STRUCTS, (_: Uint8Array) => { throw new Error('unreachable') }) as unknown as QVAULTGetStakerVotingActivityOutput
+}
+
+export async function qVAULTGetStakerVotingActivity(
+  live: SmartContractCaller,
+  input: QVAULTGetStakerVotingActivityInput,
+  options?: ContractCallOptions,
+): Promise<Result<QVAULTGetStakerVotingActivityOutput, QubicRpcError>> {
+  return callContractFunction({
+    live,
+    contractIndex: QVAULT_CONTRACT_INDEX,
+    inputType: QVAULT_GET_STAKER_VOTING_ACTIVITY_INPUT_TYPE,
+    inputSize: QVAULT_GET_STAKER_VOTING_ACTIVITY_INPUT_SIZE,
+    inputFields: QVAULT_GET_STAKER_VOTING_ACTIVITY_INPUT_FIELDS,
+    outputFields: QVAULT_GET_STAKER_VOTING_ACTIVITY_OUTPUT_FIELDS,
+    structs: STRUCTS,
+    input: (input as unknown as Record<string, unknown>),
+    ...options,
+  })
+}
+
 export const qVAULT = {
   contractIndex: QVAULT_CONTRACT_INDEX,
   getData: qVAULTGetData,
@@ -2883,6 +2964,7 @@ export const qVAULT = {
   getAmountForQearnInUpcomingEpoch: qVAULTGetAmountForQearnInUpcomingEpoch,
   getVoteInProposal: qVAULTGetVoteInProposal,
   getStakeEpochFlag: qVAULTGetStakeEpochFlag,
+  getStakerVotingActivity: qVAULTGetStakerVotingActivity,
   buildStakeInput: buildQVAULTStakeInput,
   decodeStakeOutput: decodeQVAULTStakeOutput,
   buildUnStakeInput: buildQVAULTUnStakeInput,

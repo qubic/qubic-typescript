@@ -2,8 +2,8 @@
 import type { BinaryField, FieldValue, NamedStruct } from '@qubic.org/registry'
 import { buildPayload, decodePayload } from '@qubic.org/registry'
 import type { QubicRpcError } from '@qubic.org/rpc'
-import type { Result } from '@qubic.org/types'
 import { type ContractCall, type ContractCallOptions, type SmartContractCaller, callContractFunction } from '../call-contract.js'
+import type { Result } from '@qubic.org/types'
 
 export const QBAY_CONTRACT_INDEX = 12
 
@@ -226,7 +226,8 @@ export const QBAY_MINT_OF_DROP_INPUT_TYPE = 4
 
 export interface QbayMintOfDropInput {
   collectionId: number
-  URI: number[]
+  _padding0: number
+  expectedRoot: string
 }
 
 const QBAY_MINT_OF_DROP_INPUT_FIELDS: BinaryField[] = [
@@ -237,24 +238,30 @@ const QBAY_MINT_OF_DROP_INPUT_FIELDS: BinaryField[] = [
     byteLength: 4,
   },
   {
-    name: 'URI',
-    type: 'array',
+    name: '_padding0',
+    type: 'uint32',
     offset: 4,
-    byteLength: 64,
-    arrayLength: 64,
-    arrayItemType: 'uint8',
-    arrayItemByteLength: 1,
+    byteLength: 4,
+  },
+  {
+    name: 'expectedRoot',
+    type: 'id',
+    offset: 8,
+    byteLength: 32,
   },
 ]
 
 export function buildQbayMintOfDropInput(
   input: QbayMintOfDropInput,
+  identityToPublicKey: (identity: string) => Uint8Array,
 ): ContractCall {
-  return { contractIndex: QBAY_CONTRACT_INDEX, inputType: QBAY_MINT_OF_DROP_INPUT_TYPE, payload: buildPayload(QBAY_MINT_OF_DROP_INPUT_FIELDS, STRUCTS, input as unknown as Record<string, FieldValue | Uint8Array>, (_: string) => new Uint8Array(32)) }
+  return { contractIndex: QBAY_CONTRACT_INDEX, inputType: QBAY_MINT_OF_DROP_INPUT_TYPE, payload: buildPayload(QBAY_MINT_OF_DROP_INPUT_FIELDS, STRUCTS, input as unknown as Record<string, FieldValue | Uint8Array>, identityToPublicKey) }
 }
 
 export interface QbayMintOfDropOutput {
   returnCode: number
+  NFTid: number
+  dropIndex: number
 }
 
 const QBAY_MINT_OF_DROP_OUTPUT_FIELDS: BinaryField[] = [
@@ -262,6 +269,18 @@ const QBAY_MINT_OF_DROP_OUTPUT_FIELDS: BinaryField[] = [
     name: 'returnCode',
     type: 'uint32',
     offset: 0,
+    byteLength: 4,
+  },
+  {
+    name: 'NFTid',
+    type: 'uint32',
+    offset: 4,
+    byteLength: 4,
+  },
+  {
+    name: 'dropIndex',
+    type: 'uint32',
+    offset: 8,
     byteLength: 4,
   },
 ]
@@ -946,6 +965,122 @@ export function decodeQbayChangeStatusOfMarketPlaceOutput(
   data: Uint8Array,
 ): QbayChangeStatusOfMarketPlaceOutput {
   return decodePayload(data, QBAY_CHANGE_STATUS_OF_MARKET_PLACE_OUTPUT_FIELDS, STRUCTS, (_: Uint8Array) => { throw new Error('unreachable') }) as unknown as QbayChangeStatusOfMarketPlaceOutput
+}
+
+export const QBAY_CONFIGURE_DROP_INPUT_TYPE = 18
+
+export interface QbayConfigureDropInput {
+  merkleRoot: string
+  collectionId: number
+  numberOfItems: number
+}
+
+const QBAY_CONFIGURE_DROP_INPUT_FIELDS: BinaryField[] = [
+  {
+    name: 'merkleRoot',
+    type: 'id',
+    offset: 0,
+    byteLength: 32,
+  },
+  {
+    name: 'collectionId',
+    type: 'uint32',
+    offset: 32,
+    byteLength: 4,
+  },
+  {
+    name: 'numberOfItems',
+    type: 'uint32',
+    offset: 36,
+    byteLength: 4,
+  },
+]
+
+export function buildQbayConfigureDropInput(
+  input: QbayConfigureDropInput,
+  identityToPublicKey: (identity: string) => Uint8Array,
+): ContractCall {
+  return { contractIndex: QBAY_CONTRACT_INDEX, inputType: QBAY_CONFIGURE_DROP_INPUT_TYPE, payload: buildPayload(QBAY_CONFIGURE_DROP_INPUT_FIELDS, STRUCTS, input as unknown as Record<string, FieldValue | Uint8Array>, identityToPublicKey) }
+}
+
+export interface QbayConfigureDropOutput {
+  returnCode: number
+}
+
+const QBAY_CONFIGURE_DROP_OUTPUT_FIELDS: BinaryField[] = [
+  {
+    name: 'returnCode',
+    type: 'uint32',
+    offset: 0,
+    byteLength: 4,
+  },
+]
+
+export function decodeQbayConfigureDropOutput(
+  data: Uint8Array,
+): QbayConfigureDropOutput {
+  return decodePayload(data, QBAY_CONFIGURE_DROP_OUTPUT_FIELDS, STRUCTS, (_: Uint8Array) => { throw new Error('unreachable') }) as unknown as QbayConfigureDropOutput
+}
+
+export const QBAY_REVEAL_DROP_NFT_INPUT_TYPE = 19
+
+export interface QbayRevealDropNFTInput {
+  proof: string[]
+  URI: number[]
+  NFTid: number
+}
+
+const QBAY_REVEAL_DROP_NFT_INPUT_FIELDS: BinaryField[] = [
+  {
+    name: 'proof',
+    type: 'array',
+    offset: 0,
+    byteLength: 512,
+    arrayLength: 16,
+    arrayItemType: 'id',
+    arrayItemByteLength: 32,
+  },
+  {
+    name: 'URI',
+    type: 'array',
+    offset: 512,
+    byteLength: 64,
+    arrayLength: 64,
+    arrayItemType: 'uint8',
+    arrayItemByteLength: 1,
+  },
+  {
+    name: 'NFTid',
+    type: 'uint32',
+    offset: 576,
+    byteLength: 4,
+  },
+]
+
+export function buildQbayRevealDropNFTInput(
+  input: QbayRevealDropNFTInput,
+  identityToPublicKey: (identity: string) => Uint8Array,
+): ContractCall {
+  return { contractIndex: QBAY_CONTRACT_INDEX, inputType: QBAY_REVEAL_DROP_NFT_INPUT_TYPE, payload: buildPayload(QBAY_REVEAL_DROP_NFT_INPUT_FIELDS, STRUCTS, input as unknown as Record<string, FieldValue | Uint8Array>, identityToPublicKey) }
+}
+
+export interface QbayRevealDropNFTOutput {
+  returnCode: number
+}
+
+const QBAY_REVEAL_DROP_NFT_OUTPUT_FIELDS: BinaryField[] = [
+  {
+    name: 'returnCode',
+    type: 'uint32',
+    offset: 0,
+    byteLength: 4,
+  },
+]
+
+export function decodeQbayRevealDropNFTOutput(
+  data: Uint8Array,
+): QbayRevealDropNFTOutput {
+  return decodePayload(data, QBAY_REVEAL_DROP_NFT_OUTPUT_FIELDS, STRUCTS, (_: Uint8Array) => { throw new Error('unreachable') }) as unknown as QbayRevealDropNFTOutput
 }
 
 export const QBAY_GET_NUMBER_OF_NFT_FOR_USER_INPUT_TYPE = 1
@@ -2048,6 +2183,181 @@ export async function qbayGetUserCreatedNFT(
   })
 }
 
+export const QBAY_GET_DROP_CONFIG_INPUT_TYPE = 10
+export const QBAY_GET_DROP_CONFIG_INPUT_SIZE = 4
+
+export interface QbayGetDropConfigInput {
+  collectionId: number
+}
+
+const QBAY_GET_DROP_CONFIG_INPUT_FIELDS: BinaryField[] = [
+  {
+    name: 'collectionId',
+    type: 'uint32',
+    offset: 0,
+    byteLength: 4,
+  },
+]
+
+export function buildQbayGetDropConfigInput(
+  input: QbayGetDropConfigInput,
+): Uint8Array {
+  return buildPayload(QBAY_GET_DROP_CONFIG_INPUT_FIELDS, STRUCTS, input as unknown as Record<string, FieldValue | Uint8Array>, (_: string) => new Uint8Array(32))
+}
+
+export interface QbayGetDropConfigOutput {
+  merkleRoot: string
+  numberOfItems: number
+  remainingItems: number
+  merkleDepth: number
+  status: number
+  reservedItems: number
+}
+
+const QBAY_GET_DROP_CONFIG_OUTPUT_FIELDS: BinaryField[] = [
+  {
+    name: 'merkleRoot',
+    type: 'id',
+    offset: 0,
+    byteLength: 32,
+  },
+  {
+    name: 'numberOfItems',
+    type: 'uint32',
+    offset: 32,
+    byteLength: 4,
+  },
+  {
+    name: 'remainingItems',
+    type: 'uint32',
+    offset: 36,
+    byteLength: 4,
+  },
+  {
+    name: 'merkleDepth',
+    type: 'uint32',
+    offset: 40,
+    byteLength: 4,
+  },
+  {
+    name: 'status',
+    type: 'uint32',
+    offset: 44,
+    byteLength: 4,
+  },
+  {
+    name: 'reservedItems',
+    type: 'uint32',
+    offset: 48,
+    byteLength: 4,
+  },
+]
+
+export function decodeQbayGetDropConfigOutput(
+  data: Uint8Array,
+  publicKeyToIdentity: (pk: Uint8Array) => string,
+): QbayGetDropConfigOutput {
+  return decodePayload(data, QBAY_GET_DROP_CONFIG_OUTPUT_FIELDS, STRUCTS, publicKeyToIdentity) as unknown as QbayGetDropConfigOutput
+}
+
+export async function qbayGetDropConfig(
+  live: SmartContractCaller,
+  input: QbayGetDropConfigInput,
+  options?: ContractCallOptions,
+): Promise<Result<QbayGetDropConfigOutput, QubicRpcError>> {
+  return callContractFunction({
+    live,
+    contractIndex: QBAY_CONTRACT_INDEX,
+    inputType: QBAY_GET_DROP_CONFIG_INPUT_TYPE,
+    inputSize: QBAY_GET_DROP_CONFIG_INPUT_SIZE,
+    inputFields: QBAY_GET_DROP_CONFIG_INPUT_FIELDS,
+    outputFields: QBAY_GET_DROP_CONFIG_OUTPUT_FIELDS,
+    structs: STRUCTS,
+    input: (input as unknown as Record<string, unknown>),
+    ...options,
+  })
+}
+
+export const QBAY_GET_DROP_NFT_INFO_INPUT_TYPE = 11
+export const QBAY_GET_DROP_NFT_INFO_INPUT_SIZE = 4
+
+export interface QbayGetDropNFTInfoInput {
+  NFTid: number
+}
+
+const QBAY_GET_DROP_NFT_INFO_INPUT_FIELDS: BinaryField[] = [
+  {
+    name: 'NFTid',
+    type: 'uint32',
+    offset: 0,
+    byteLength: 4,
+  },
+]
+
+export function buildQbayGetDropNFTInfoInput(
+  input: QbayGetDropNFTInfoInput,
+): Uint8Array {
+  return buildPayload(QBAY_GET_DROP_NFT_INFO_INPUT_FIELDS, STRUCTS, input as unknown as Record<string, FieldValue | Uint8Array>, (_: string) => new Uint8Array(32))
+}
+
+export interface QbayGetDropNFTInfoOutput {
+  collectionId: number
+  dropIndex: number
+  isRandomDrop: number
+  isRevealed: number
+}
+
+const QBAY_GET_DROP_NFT_INFO_OUTPUT_FIELDS: BinaryField[] = [
+  {
+    name: 'collectionId',
+    type: 'uint32',
+    offset: 0,
+    byteLength: 4,
+  },
+  {
+    name: 'dropIndex',
+    type: 'uint32',
+    offset: 4,
+    byteLength: 4,
+  },
+  {
+    name: 'isRandomDrop',
+    type: 'uint8',
+    offset: 8,
+    byteLength: 1,
+  },
+  {
+    name: 'isRevealed',
+    type: 'uint8',
+    offset: 9,
+    byteLength: 1,
+  },
+]
+
+export function decodeQbayGetDropNFTInfoOutput(
+  data: Uint8Array,
+): QbayGetDropNFTInfoOutput {
+  return decodePayload(data, QBAY_GET_DROP_NFT_INFO_OUTPUT_FIELDS, STRUCTS, (_: Uint8Array) => { throw new Error('unreachable') }) as unknown as QbayGetDropNFTInfoOutput
+}
+
+export async function qbayGetDropNFTInfo(
+  live: SmartContractCaller,
+  input: QbayGetDropNFTInfoInput,
+  options?: ContractCallOptions,
+): Promise<Result<QbayGetDropNFTInfoOutput, QubicRpcError>> {
+  return callContractFunction({
+    live,
+    contractIndex: QBAY_CONTRACT_INDEX,
+    inputType: QBAY_GET_DROP_NFT_INFO_INPUT_TYPE,
+    inputSize: QBAY_GET_DROP_NFT_INFO_INPUT_SIZE,
+    inputFields: QBAY_GET_DROP_NFT_INFO_INPUT_FIELDS,
+    outputFields: QBAY_GET_DROP_NFT_INFO_OUTPUT_FIELDS,
+    structs: STRUCTS,
+    input: (input as unknown as Record<string, unknown>),
+    ...options,
+  })
+}
+
 export const qbay = {
   contractIndex: QBAY_CONTRACT_INDEX,
   getNumberOfNFTForUser: qbayGetNumberOfNFTForUser,
@@ -2059,6 +2369,8 @@ export const qbay = {
   getInfoOfNFTById: qbayGetInfoOfNFTById,
   getUserCreatedCollection: qbayGetUserCreatedCollection,
   getUserCreatedNFT: qbayGetUserCreatedNFT,
+  getDropConfig: qbayGetDropConfig,
+  getDropNFTInfo: qbayGetDropNFTInfo,
   buildSettingCFBAndQubicPriceInput: buildQbaySettingCFBAndQubicPriceInput,
   decodeSettingCFBAndQubicPriceOutput: decodeQbaySettingCFBAndQubicPriceOutput,
   buildCreateCollectionInput: buildQbayCreateCollectionInput,
@@ -2093,5 +2405,9 @@ export const qbay = {
   decodeTransferShareManagementRightsOutput: decodeQbayTransferShareManagementRightsOutput,
   buildChangeStatusOfMarketPlaceInput: buildQbayChangeStatusOfMarketPlaceInput,
   decodeChangeStatusOfMarketPlaceOutput: decodeQbayChangeStatusOfMarketPlaceOutput,
+  buildConfigureDropInput: buildQbayConfigureDropInput,
+  decodeConfigureDropOutput: decodeQbayConfigureDropOutput,
+  buildRevealDropNFTInput: buildQbayRevealDropNFTInput,
+  decodeRevealDropNFTOutput: decodeQbayRevealDropNFTOutput,
 }
 
